@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-turn Eval Viewer</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Multi-turn Eval Viewer</h1>
+        <p id="sourceLine">Loading outputs...</p>
+      </div>
+      <div class="summary" id="summaryStats"></div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="搜 db / 问题 / 错误" />
+          <select id="statusFilter" aria-label="status filter">
+            <option value="all">全部状态</option>
+            <option value="failed">失败</option>
+            <option value="passed">通过</option>
+            <option value="skipped_due_to_previous_failure">跳过</option>
+          </select>
+          <select id="turnFilter" aria-label="turn filter">
+            <option value="all">全部轮次</option>
+          </select>
+          <button id="pretranslateBtn" type="button" title="后台翻译所有 question、plan 和模型想法">预翻译题目/Plan/想法</button>
+        </div>
+        <div class="listMeta" id="listMeta"></div>
+        <div class="turnList" id="turnList"></div>
+      </aside>
+
+      <section class="detail" id="detail">
+        <div class="empty">选择左侧一条样本开始看错误。</div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
