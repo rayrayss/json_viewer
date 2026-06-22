@@ -13,9 +13,40 @@ JSON files through the API routes listed below.
 - Dialogue list grouped by task/database.
 - Per-turn status: passed, failed, or skipped after an earlier failure.
 - Question, reference plan, gold code, model code, model response, and error text.
+- Prediction context such as schema, sampled DB values, raw predicted response,
+  testcase prompts, testcase explanations, and eval prompts when present.
 - Optional answer contract and agent-play trace details.
 - Search and filters by status, turn id, database/task id, question, code, and errors.
 - Optional English-to-Chinese translation for questions, plans, and model thoughts.
+
+## Quick Start Standalone
+
+From this directory, serve the viewer directly:
+
+```bash
+cd /Users/ray/MULTI_STEPQA/json_viewer
+python3 server.py --host 127.0.0.1 --port 8765
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8765
+```
+
+If `--predictions` and `--summary` are omitted, the server defaults to the
+bundled sample files in `prediction/predictions.json` and
+`prediction/summary.json`.
+
+To point the viewer at another evaluation run:
+
+```bash
+python3 server.py \
+  --predictions /path/to/predictions.json \
+  --summary /path/to/summary.json \
+  --host 127.0.0.1 \
+  --port 8765
+```
 
 ## Quick Start In The Original `multi_test` Project
 
@@ -126,9 +157,13 @@ Turn fields used by the UI:
 | `eval_status` | Required | `passed`, `failed`, or `skipped_due_to_previous_failure`. |
 | `eval_error` | Optional | Error text rendered in the detail panel and included in search. |
 | `eval_prompt` | Optional | Prompt shown under the error details section. |
+| `m_schema` | Optional | Schema/table context shown in the prediction-context panel. |
+| `db_value_example` | Optional | Sample database values shown in the prediction-context panel. |
 | `eval_select_gold_result` | Optional | Gold query result for SQL result comparison. |
 | `eval_select_pred_result` | Optional | Model query result for SQL result comparison. |
 | `testcase_code` or `eval_testcase_code` | Optional | Testcase code shown in details. |
+| `testcase_prompt` | Optional | Testcase-generation prompt shown in details. |
+| `testcase_explanation` | Optional | Testcase reasoning/explanation shown in details. |
 | `answer_contract` | Optional | Structured expected-answer contract. See below. |
 | `agent_play` | Optional | Agent execution trace and evaluator report. See below. |
 
@@ -313,4 +348,3 @@ inside them.
   `failed`, or `skipped_due_to_previous_failure`.
 - Large traces are allowed, but very large `predictions.json` files can make the
   browser slow because the full file is loaded at startup.
-

@@ -46,6 +46,74 @@ function shortText(value, max = 150) {
   return `${text.slice(0, max - 1)}…`;
 }
 
+function searchText(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function pickArray(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== "object") return [];
+  for (const key of ["predictions", "results", "data", "items", "tasks", "dialogues"]) {
+    if (Array.isArray(value[key])) return value[key];
+  }
+  return [];
+}
+
+function getTurns(dialogue) {
+  for (const key of ["dialogue", "turns", "steps", "predictions"]) {
+    if (Array.isArray(dialogue?.[key])) return dialogue[key];
+  }
+  return [dialogue];
+}
+
+function statusOf(turn, dialogue) {
+  return (
+    turn?.eval_status ||
+    turn?.status ||
+    turn?.testcase_status ||
+    dialogue?.evaluation?.dialogue_status ||
+    dialogue?.dialogue_status ||
+    "unknown"
+  );
+}
+
+function normalizePredictions(payload) {
+  return pickArray(payload).map((dialogue, index) => {
+    const turns = getTurns(dialogue).map((turn, turnIndex) => {
+      const merged = { ...turn };
+      if (merged.turn_id === undefined) merged.turn_id = turnIndex + 1;
+      if (merged.question === undefined) merged.question = dialogue.question || dialogue.instruction || dialogue.prompt;
+      if (merged.plan === undefined) merged.plan = dialogue.plan;
+      if (merged.sql === undefined) merged.sql = dialogue.sql || dialogue.gold_sql || dialogue.gold_code || dialogue.reference_code;
+      if (merged.predicted_sql === undefined) merged.predicted_sql = dialogue.predicted_sql || dialogue.prediction || dialogue.predicted_answer;
+      if (merged.predicted_code === undefined) merged.predicted_code = dialogue.predicted_code;
+      if (merged.predicted_response === undefined) merged.predicted_response = dialogue.predicted_response || dialogue.response || dialogue.raw_response;
+      if (merged.eval_error === undefined) merged.eval_error = dialogue.eval_error || dialogue.error;
+      if (merged.eval_status === undefined) merged.eval_status = statusOf(merged, dialogue);
+      if (merged.sql_type === undefined) merged.sql_type = dialogue.sql_type || dialogue.operator_type;
+      if (merged.m_schema === undefined) merged.m_schema = dialogue.m_schema;
+      if (merged.db_value_example === undefined) merged.db_value_example = dialogue.db_value_example;
+      return merged;
+    });
+    return {
+      ...dialogue,
+      task_id: dialogue.task_id || dialogue.id || dialogue.sample_id || `#${String(index + 1).padStart(3, "0")}`,
+      db_id: dialogue.db_id || dialogue.dataset_id || dialogue.database_id || dialogue.task_id || `dialogue-${index + 1}`,
+      dialogue: turns,
+      evaluation: dialogue.evaluation || {
+        dialogue_status: dialogue.dialogue_status || (turns.every((turn) => statusOf(turn, dialogue) === "passed") ? "passed" : "failed"),
+        failed_turn_id: turns.find((turn) => statusOf(turn, dialogue) === "failed")?.turn_id,
+      },
+    };
+  });
+}
+
 function makeRows(predictions) {
   return predictions.flatMap((dialogue, dialogueIndex) => {
     const turns = Array.isArray(dialogue.dialogue) ? dialogue.dialogue : [];
@@ -61,6 +129,7 @@ function makeRows(predictions) {
       dialogueStatus: dialogue.evaluation?.dialogue_status || "",
       failedTurnId: dialogue.evaluation?.failed_turn_id,
       description: dialogue.description || {},
+      sourceDialogue: dialogue,
       turn,
     }));
   });
@@ -98,7 +167,8 @@ function renderSummary() {
   ]
     .map((item) => `<span class="stat">${escapeHtml(item)}</span>`)
     .join("");
-  el.sourceLine.textContent = `${state.config.predictions || "predictions.json"} · DeepSeek ${state.config.deepseek_model || ""}`;
+  const model = state.config.deepseek_model ? ` · DeepSeek ${state.config.deepseek_model}` : "";
+  el.sourceLine.textContent = `${state.config.predictions || "predictions.json"}${model}`;
 }
 
 function renderTurnOptions() {
@@ -122,7 +192,16 @@ function applyFilters() {
       t.plan,
       t.sql,
       t.predicted_sql,
+      t.predicted_code,
+      t.predicted_response,
       t.eval_error,
+      t.eval_prompt,
+      t.m_schema,
+      t.db_value_example,
+      t.testcase_prompt,
+      t.testcase_explanation,
+      t.testcase_code,
+      t.eval_testcase_code,
       t.answer_contract?.evaluation_mode,
       t.answer_contract?.canonical_answer,
       t.answer_contract?.answer_format,
@@ -132,6 +211,7 @@ function applyFilters() {
       row.description["Business Scenario"],
       row.description["User Overall Goal"],
     ]
+      .map(searchText)
       .join("\n")
       .toLowerCase();
     return haystack.includes(q);
@@ -248,8 +328,17 @@ function resultDetails(turn) {
   if (turn.testcase_code || turn.eval_testcase_code) {
     parts.push(`<details><summary>Testcase Code</summary><pre>${escapeHtml(turn.eval_testcase_code || turn.testcase_code)}</pre></details>`);
   }
+  if (turn.testcase_explanation) {
+    parts.push(`<details open><summary>Testcase Explanation</summary><pre>${escapeHtml(turn.testcase_explanation)}</pre></details>`);
+  }
+  if (turn.testcase_prompt) {
+    parts.push(`<details><summary>Testcase Prompt</summary><pre>${escapeHtml(turn.testcase_prompt)}</pre></details>`);
+  }
   if (turn.eval_prompt) {
     parts.push(`<details><summary>Eval Prompt</summary><pre>${escapeHtml(turn.eval_prompt)}</pre></details>`);
+  }
+  if (turn.predicted_response) {
+    parts.push(`<details><summary>Raw Predicted Response</summary><pre>${escapeHtml(turn.predicted_response)}</pre></details>`);
   }
   return parts.join("");
 }
@@ -272,9 +361,9 @@ function formatJson(value) {
 }
 
 function answerContractSection(turn) {
-  const contract = turn.answer_contract;
+  const contract = turn.answer_contract || {};
   const agent = turn.agent_play || {};
-  if (!contract && (agent.gold_answer === undefined || agent.gold_answer === null || agent.gold_answer === "")) return "";
+  if (!turn.answer_contract && (agent.gold_answer === undefined || agent.gold_answer === null || agent.gold_answer === "")) return "";
   const mode = contract.evaluation_mode || "unknown";
   const modeLabel = mode === "value_match" ? "唯一答案" : mode === "state_compare" ? "状态对比" : mode;
   const target = mode === "value_match" ? contract.canonical_answer : contract.state_targets;
@@ -321,6 +410,25 @@ function answerContractSection(turn) {
         <summary>完整契约</summary>
         <pre>${escapeHtml(formatJson(contract))}</pre>
       </details>
+    </section>
+  `;
+}
+
+function contextSection(row, turn) {
+  const schema = turn.m_schema || row.sourceDialogue?.m_schema || "";
+  const sampleValues = turn.db_value_example || row.sourceDialogue?.db_value_example || "";
+  const parts = [];
+  if (schema) {
+    parts.push(`<details><summary>Schema / Table Context</summary><pre>${escapeHtml(schema)}</pre></details>`);
+  }
+  if (sampleValues) {
+    parts.push(`<details><summary>DB Value Examples</summary><pre>${escapeHtml(sampleValues)}</pre></details>`);
+  }
+  if (!parts.length) return "";
+  return `
+    <section class="section full">
+      <div class="sectionHead"><h3>Prediction Context</h3></div>
+      ${parts.join("")}
     </section>
   `;
 }
@@ -541,6 +649,7 @@ function renderDetail(row) {
       })}
       ${codeSection("标准答案 Gold Code", turn.sql)}
       ${codeSection(predictedCodeTitle, predictedCode)}
+      ${contextSection(row, turn)}
       ${agentPlaySection(turn)}
       <section class="section full">
         <div class="sectionHead"><h3>错误信息</h3></div>
@@ -592,6 +701,7 @@ async function translateBlock(block, options = {}) {
 }
 
 function showDefaultTranslations() {
+  if (!state.config.translation_enabled) return;
   for (const block of el.detail.querySelectorAll(".textBlock.clickable")) {
     translateBlock(block, { forceShow: true });
   }
@@ -660,11 +770,15 @@ async function init() {
     fetch("/api/summary").then((r) => r.json()),
     fetch("/api/config").then((r) => r.json()),
   ]);
-  state.predictions = predictions;
+  state.predictions = normalizePredictions(predictions);
   state.summary = summary;
   state.config = config;
-  state.rows = makeRows(predictions);
-  state.groups = makeGroups(predictions, state.rows);
+  if (!state.config.translation_enabled) {
+    el.pretranslateBtn.disabled = true;
+    el.pretranslateBtn.textContent = "翻译未启用";
+  }
+  state.rows = makeRows(state.predictions);
+  state.groups = makeGroups(state.predictions, state.rows);
   renderSummary();
   renderTurnOptions();
   applyFilters();

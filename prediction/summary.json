@@ -1,0 +1,98 @@
+{
+  "total_dialogues": 22,
+  "fully_successful_dialogues": 0,
+  "overall_success_rate": 0.0,
+  "per_turn": [
+    {
+      "turn_id": 1,
+      "available_dialogues": 22,
+      "attempted_dialogues": 22,
+      "passed_dialogues": 2,
+      "failed_dialogues": 20,
+      "skipped_dialogues": 0,
+      "success_rate_on_attempted": 0.0909,
+      "cumulative_success_rate_on_available": 0.0909
+    },
+    {
+      "turn_id": 2,
+      "available_dialogues": 22,
+      "attempted_dialogues": 2,
+      "passed_dialogues": 0,
+      "failed_dialogues": 2,
+      "skipped_dialogues": 20,
+      "success_rate_on_attempted": 0.0,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 3,
+      "available_dialogues": 22,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 22,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 4,
+      "available_dialogues": 22,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 22,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 5,
+      "available_dialogues": 14,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 14,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 6,
+      "available_dialogues": 14,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 14,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 7,
+      "available_dialogues": 6,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 6,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    },
+    {
+      "turn_id": 8,
+      "available_dialogues": 6,
+      "attempted_dialogues": 0,
+      "passed_dialogues": 0,
+      "failed_dialogues": 0,
+      "skipped_dialogues": 6,
+      "success_rate_on_attempted": null,
+      "cumulative_success_rate_on_available": 0.0
+    }
+  ],
+  "sql_type_status_counts": {
+    "CREATE INDEX::skipped_due_to_previous_failure": 5,
+    "CREATE TABLE::skipped_due_to_previous_failure": 5,
+    "CREATE VIEW::failed": 16,
+    "CREATE VIEW::skipped_due_to_previous_failure": 6,
+    "INSERT::skipped_due_to_previous_failure": 20,
+    "SELECT::failed": 6,
+    "SELECT::passed": 2,
+    "SELECT::skipped_due_to_previous_failure": 52,
+    "UPDATE::skipped_due_to_previous_failure": 16
+  }
+}
